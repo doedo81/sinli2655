@@ -3915,7 +3915,7 @@ var qrcode = function() {
                         <h2 style="color:var(--dark-blue); margin:0;"><i class="fa-solid fa-book-open"></i> 매일 독서</h2>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                             <button class="action-btn" id="reading-libset-btn" style="background:#78909c; padding:10px 14px;" onclick="readingOpenLibSetup()"><i class="fa-solid fa-link"></i> 도서관 주소</button>
-                            <button class="action-btn" id="sgb-export-btn" style="background:#3f51b5; padding:10px 14px;" onclick="sgbExportDownload()" title="주제일기·독서·성장 기록을 번호만 붙여 파일로 받아요(생기부 작업장용)"><i class="fa-solid fa-box-archive"></i> 생기부 자료 내보내기</button>
+                            <button class="action-btn" id="sgb-export-btn" style="background:#3f51b5; padding:10px 14px;" onclick="sgbExportDownload(this)" title="주제일기·독서·성장 기록을 번호만 붙여 파일로 받아요(생기부 작업장용)"><i class="fa-solid fa-box-archive"></i> 생기부 자료 내보내기</button>
                             <button class="action-btn" id="reading-export-btn" style="background:#5b6fb5; padding:10px 14px;" onclick="readingExport()"><i class="fa-solid fa-file-lines"></i> 생기부 내보내기</button>
                             <button class="action-btn" id="reading-reward-btn" style="background:#43a047; padding:10px 18px;" onclick="readingRewardToday()"><i class="fa-solid fa-gift"></i> 오늘 인증 학생 상점 주기</button>
                         </div>
@@ -3940,6 +3940,7 @@ var qrcode = function() {
                         <h2 style="color:var(--dark-blue); margin:0;"><i class="fa-solid fa-pen-nib"></i> 주제일기</h2>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                             <button class="action-btn" style="background:#78909c; padding:10px 14px;" onclick="rpgOpenStudentGuide()"><i class="fa-solid fa-qrcode"></i> 학생 접속 안내</button>
+                            <button class="action-btn" style="background:#3f51b5; padding:10px 14px;" onclick="sgbExportDownload(this)" title="주제일기·독서·성장 기록을 번호만 붙여 파일로 받아요(생기부 작업장용)"><i class="fa-solid fa-box-archive"></i> 생기부 자료 내보내기</button>
                             <button class="action-btn" style="background:#5b6fb5; padding:10px 14px;" onclick="diaryPrint()"><i class="fa-solid fa-print"></i> 모아 인쇄</button>
                             <button class="action-btn" id="diary-reward-btn" style="background:#43a047; padding:10px 14px;" onclick="diaryReward()"><i class="fa-solid fa-gift"></i> 상점 주기</button>
                             <button class="action-btn" style="background:#7e57c2; padding:10px 18px;" onclick="diaryOpenTopicModal()"><i class="fa-solid fa-plus"></i> 새 주제 내기</button>
@@ -4847,9 +4848,10 @@ var qrcode = function() {
         };
 
         // 📌 앱 버전 / 변경 기록 (업데이트 때마다 갱신)
-        const APP_VERSION = '1.82';
+        const APP_VERSION = '1.83';
         const APP_VERSION_DATE = '2026-12-07';
         const APP_CHANGELOG = [
+            'v1.83 (2026-12-07) — 📦 [생기부 자료 내보내기] 버튼을 주제일기 탭에도 추가 (독서 탭과 같은 파일)',
             'v1.82 (2026-12-07) — 📦 독서 탭 [생기부 자료 내보내기]: 주제일기·독서·성장 기록을 번호만 붙여 파일로(이름은 대응표 파일 따로) — PC 생기부 작업장용',
             'v1.81 (2026-11-18) — ⚡ 주제일기 AI 주제 만들기·주제 추천을 빠른 모드로 (전엔 AI가 오래 생각해 수십 초 걸림) · 만드는 중 걸린 시간 표시',
             'v1.80 (2026-11-11) — 👥 주제일기·독서도 모둠 보너스(모둠이 모두 내면/인증하면 +5 XP · 모둠 +1) · 🎁 상점 고르기 창을 아이콘 카드로',
@@ -11966,10 +11968,10 @@ var qrcode = function() {
             return { data: { version: 1, exportedAt: src.exportedAt || Date.now(), students: students }, names: names };
         }
 
-        async function sgbExportDownload(){
+        async function sgbExportDownload(btnEl){
             const roster = (typeof rpgParseRoster === 'function') ? rpgParseRoster() : [];
             if(roster.length === 0){ alert('학생 명단이 없어요. [성장] 탭에서 명단을 먼저 입력해 주세요.'); return; }
-            const btn = document.getElementById('sgb-export-btn');
+            const btn = btnEl || document.getElementById('sgb-export-btn');
             const orig = btn ? btn.innerHTML : '';
             if(btn){ btn.disabled = true; btn.innerHTML = '모으는 중...'; }
             try {

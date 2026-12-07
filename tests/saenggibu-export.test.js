@@ -69,5 +69,11 @@ eq('완독 책', out.data.students['1'].reading.done, [{ title: '어린 왕자',
 eq('독서 기록', out.data.students['1'].reading.entries, [{ date: '2026-10-01', book: '어린 왕자', quote: '가장 중요한 건 눈에 보이지 않아', thought: '○○ 생각' }]);
 eq('자료 없는 학생도 있음', [out.data.students['2'].diary, out.data.students['2'].reading.done], [[], []]);
 
+console.log('내보내기 버튼 — 독서 탭과 주제일기 탭 둘 다');
+const tabHtml = function (id) { const s = SRC.indexOf('id="' + id + '"'); const e = SRC.indexOf('class="content-section"', s + 60); return SRC.slice(s, e < 0 ? s + 4000 : e); };
+eq('주제일기 탭에 내보내기 버튼', /onclick="sgbExportDownload\(this\)"/.test(tabHtml('diary-tab')), true);
+eq('독서 탭 버튼도 그대로', /id="sgb-export-btn"[^>]*sgbExportDownload\(this\)/.test(SRC), true);
+eq('누른 버튼을 받아서 잠금', /async function sgbExportDownload\(btnEl\)/.test(SRC), true);
+
 console.log('\n' + pass + ' ok, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);
