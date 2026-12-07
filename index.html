@@ -3915,6 +3915,7 @@ var qrcode = function() {
                         <h2 style="color:var(--dark-blue); margin:0;"><i class="fa-solid fa-book-open"></i> 매일 독서</h2>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                             <button class="action-btn" id="reading-libset-btn" style="background:#78909c; padding:10px 14px;" onclick="readingOpenLibSetup()"><i class="fa-solid fa-link"></i> 도서관 주소</button>
+                            <button class="action-btn" id="sgb-export-btn" style="background:#3f51b5; padding:10px 14px;" onclick="sgbExportDownload()" title="주제일기·독서·성장 기록을 번호만 붙여 파일로 받아요(생기부 작업장용)"><i class="fa-solid fa-box-archive"></i> 생기부 자료 내보내기</button>
                             <button class="action-btn" id="reading-export-btn" style="background:#5b6fb5; padding:10px 14px;" onclick="readingExport()"><i class="fa-solid fa-file-lines"></i> 생기부 내보내기</button>
                             <button class="action-btn" id="reading-reward-btn" style="background:#43a047; padding:10px 18px;" onclick="readingRewardToday()"><i class="fa-solid fa-gift"></i> 오늘 인증 학생 상점 주기</button>
                         </div>
@@ -4846,9 +4847,10 @@ var qrcode = function() {
         };
 
         // 📌 앱 버전 / 변경 기록 (업데이트 때마다 갱신)
-        const APP_VERSION = '1.81';
-        const APP_VERSION_DATE = '2026-10-28';
+        const APP_VERSION = '1.82';
+        const APP_VERSION_DATE = '2026-12-07';
         const APP_CHANGELOG = [
+            'v1.82 (2026-12-07) — 📦 독서 탭 [생기부 자료 내보내기]: 주제일기·독서·성장 기록을 번호만 붙여 파일로(이름은 대응표 파일 따로) — PC 생기부 작업장용',
             'v1.81 (2026-11-18) — ⚡ 주제일기 AI 주제 만들기·주제 추천을 빠른 모드로 (전엔 AI가 오래 생각해 수십 초 걸림) · 만드는 중 걸린 시간 표시',
             'v1.80 (2026-11-11) — 👥 주제일기·독서도 모둠 보너스(모둠이 모두 내면/인증하면 +5 XP · 모둠 +1) · 🎁 상점 고르기 창을 아이콘 카드로',
             'v1.79 (2026-11-11) — 👥 모둠 보너스: 아침 준비를 모둠 학생이 모두 다 하거나, 상점을 줄 때 한 모둠 학생이 모두 받으면 한 명당 +5 XP · 모둠 점수 +1 (취소 가능)',
@@ -11962,6 +11964,32 @@ var qrcode = function() {
                 students[id] = { diary: dlist, reading: { done: done, entries: rlist }, growth: { counts: counts, events: events } };
             });
             return { data: { version: 1, exportedAt: src.exportedAt || Date.now(), students: students }, names: names };
+        }
+
+        async function sgbExportDownload(){
+            const roster = (typeof rpgParseRoster === 'function') ? rpgParseRoster() : [];
+            if(roster.length === 0){ alert('학생 명단이 없어요. [성장] 탭에서 명단을 먼저 입력해 주세요.'); return; }
+            const btn = document.getElementById('sgb-export-btn');
+            const orig = btn ? btn.innerHTML : '';
+            if(btn){ btn.disabled = true; btn.innerHTML = '모으는 중...'; }
+            try {
+                let rpgLog = {};
+                try { const snap = await db.ref('rooms/' + currentRoom + '/rpgLog').once('value'); rpgLog = snap.val() || {}; } catch(e){ rpgLog = {}; }
+                const out = sgbBuildExport({ roster: roster, diary: (typeof diaryData !== 'undefined' ? diaryData : {}), reading: readingData, rpgLog: rpgLog, exportedAt: Date.now() });
+                const stamp = getFormattedDate(new Date()).replace(/-/g, '');
+                const save = function(obj, fname){
+                    const blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob); a.download = fname;
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+                };
+                save(out.data, 'saenggibu-data-' + stamp + '.json');
+                setTimeout(function(){ save(out.names, 'saenggibu-names-' + stamp + '.json'); }, 400);
+                setTimeout(function(){ alert('파일 2개를 받았어요.\n\n다운로드 폴더의 saenggibu-data, saenggibu-names 파일을\nC:\\Users\\user\\.saenggibu\\import 폴더로 옮겨 주세요.\n\n※ 이 파일에는 아이들 글이 들어 있어요. 구글드라이브·메신저에 올리지 마세요.'); }, 900);
+            } finally {
+                if(btn){ btn.disabled = false; btn.innerHTML = orig; }
+            }
         }
 
         // 🤖 AI 생기부 문구 초안 — 학생의 독서 기록을 Gemini로 생기부 문장으로 (교사 모달에서만)
