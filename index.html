@@ -11909,6 +11909,61 @@ var qrcode = function() {
             w.document.open(); w.document.write(html); w.document.close();
         }
 
+        // 📦 생기부 자료 내보내기 — 주제일기·독서·성장 기록을 '번호만' 붙여 파일로 (이름은 따로 대응표 파일)
+        //   PC의 생기부 작업장(어플개발/생활기록부)이 읽는다. 학생 글 속 친구 이름은 ○○으로 가린다.
+        function sgbMaskNames(text, names){
+            if(!text) return text || '';
+            const toks = [];
+            (names || []).forEach(function(n){
+                n = String(n || '').trim();
+                if(n.length < 2) return;
+                toks.push(n);
+                if(n.length >= 3) toks.push(n.slice(-2));
+            });
+            toks.sort(function(a, b){ return b.length - a.length; });
+            let out = String(text);
+            toks.forEach(function(t){ out = out.split(t).join('○○'); });
+            return out;
+        }
+        function sgbBuildExport(src){
+            const ymd = function(ts){ const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+            const roster = src.roster || [];
+            const nameList = roster.map(function(s){ return s.name; });
+            const m = function(t){ return sgbMaskNames(t, nameList); };
+            const mArr = function(a){ return Array.isArray(a) ? a.map(m) : (a ? [m(a)] : []); };
+            const diary = src.diary || {}, topics = diary.topics || {}, entries = diary.entries || {}, feedback = diary.feedback || {};
+            const rStudents = (src.reading && src.reading.students) || {};
+            const log = src.rpgLog || {};
+            const names = {}, students = {};
+            roster.forEach(function(st){
+                const id = String(st.id);
+                names[id] = st.name;
+                const myE = entries[id] || {}, myF = feedback[id] || {};
+                const dlist = Object.keys(myE).map(function(tid){
+                    const e = myE[tid] || {}, f = myF[tid] || {}, ai = f.ai || {}, tp = topics[tid] || {};
+                    return { date: tp.date || (e.createdAt ? ymd(e.createdAt) : ''), title: m(tp.title || ''), text: m(e.text || ''), rev: e.rev || 0,
+                             score: (ai.score != null ? ai.score : null), good: mArr(ai.good), tip: mArr(ai.tip),
+                             teacherComment: m(f.comment || ''), best: !!f.best };
+                }).sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+                const rs = rStudents[id] || {}, books = rs.books || {}, rent = rs.entries || {};
+                const done = Object.keys(books).filter(function(k){ return books[k].status === 'done'; })
+                    .map(function(k){ const b = { title: books[k].title || '' }; if(books[k].author) b.author = books[k].author; return b; });
+                const rlist = Object.keys(rent).map(function(k){ const e = rent[k] || {}; return { date: e.date || '', book: e.bookTitle || '', quote: m(e.quote || ''), thought: m(e.thought || '') }; })
+                    .sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+                const counts = {}, events = [];
+                Object.keys(log).forEach(function(k){
+                    const l = log[k] || {};
+                    if(!(l.sign > 0) || l.action === 'group-bonus' || !l.per || !l.per[id]) return;
+                    const lbl = l.label || l.action || '';
+                    counts[lbl] = (counts[lbl] || 0) + 1;
+                    events.push({ date: l.at ? ymd(l.at) : '', label: lbl });
+                });
+                events.sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+                students[id] = { diary: dlist, reading: { done: done, entries: rlist }, growth: { counts: counts, events: events } };
+            });
+            return { data: { version: 1, exportedAt: src.exportedAt || Date.now(), students: students }, names: names };
+        }
+
         // 🤖 AI 생기부 문구 초안 — 학생의 독서 기록을 Gemini로 생기부 문장으로 (교사 모달에서만)
         async function readingAIGensaeng(num){
             const apiKey = localStorage.getItem('geminiApiKey');
