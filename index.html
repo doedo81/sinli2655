@@ -4727,7 +4727,7 @@ var qrcode = function() {
         setInterval(function(){
             if (/[?&]demo=1/.test(location.search)) return;
             fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
-                const m = t.match(/const APP_VERSION = '([^']+)'/);
+                const m = t.match(/const APP_VERSION = '(\d[\d.]*)'/);
                 if (!m || m[1] === APP_VERSION) return;
                 const ae = document.activeElement, busy = ae && (ae.isContentEditable || /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName));
                 const modal = Array.prototype.some.call(document.querySelectorAll('.modal, [id$="-modal"], #gx-pick, #dy-quiz, #rpg-routine, #rpg-mcheck'), function(el){ return el.offsetParent !== null; });
@@ -4848,9 +4848,10 @@ var qrcode = function() {
         };
 
         // 📌 앱 버전 / 변경 기록 (업데이트 때마다 갱신)
-        const APP_VERSION = '1.83';
-        const APP_VERSION_DATE = '2026-12-07';
+        const APP_VERSION = '1.84';
+        const APP_VERSION_DATE = '2026-12-09';
         const APP_CHANGELOG = [
+            'v1.84 (2026-12-09) — 🐛 30분마다 저절로 새로고침되던 버그 수정 (새 버전이 실제로 나왔을 때만 새로고침)',
             'v1.83 (2026-12-07) — 📦 [생기부 자료 내보내기] 버튼을 주제일기 탭에도 추가 (독서 탭과 같은 파일)',
             'v1.82 (2026-12-07) — 📦 독서 탭 [생기부 자료 내보내기]: 주제일기·독서·성장 기록을 번호만 붙여 파일로(이름은 대응표 파일 따로) — PC 생기부 작업장용',
             'v1.81 (2026-11-18) — ⚡ 주제일기 AI 주제 만들기·주제 추천을 빠른 모드로 (전엔 AI가 오래 생각해 수십 초 걸림) · 만드는 중 걸린 시간 표시',
